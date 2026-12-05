@@ -14,6 +14,10 @@ alias gr="git log --graph --pretty=format:'%C(yellow)%h %ad %an%Cgreen%d %Creset
 alias gt="git log --graph --simplify-by-decoration --pretty=format:'%d' --date=short --all"
 alias gg='lazygit'
 
+# Dotfiles (README "Workflow")
+alias dp='dotpush'
+alias dl='dotpull'
+
 # Processes
 alias psp='ps aux | grep -Ev "Evernote|Dropbox" | grep -Ei --color "ruby|rails|rake|spring|puma|unicorn|delayed|vbox|python|neovim|phantomjs|beam|erlang|elixir|vim|coc"'
 
