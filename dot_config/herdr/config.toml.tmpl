@@ -1,4 +1,5 @@
 {{- $darwin := eq .chezmoi.os "darwin" -}}
+{{- $omarchy := eq (get .chezmoi.osRelease "id") "omarchy" -}}
 onboarding = false
 # UI, theme and terminal behaviour follow Omarchy's shipped config (shared on both OSes).
 # Keybindings behind the prefix are herdr STOCK, deliberately — see [keys].
@@ -118,3 +119,9 @@ delivery = "system"
 # Render images in panes via the Kitty graphics protocol. Requires a
 # Kitty-graphics-capable outer terminal: Ghostty works, foot is sixel-only.
 kitty_graphics = true
+{{- if $omarchy }}
+
+# pacman updates herdr on Omarchy (migration 1794938310 sets this too).
+[update]
+version_check = false
+{{- end }}
