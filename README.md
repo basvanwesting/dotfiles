@@ -316,6 +316,17 @@ that same file. They are not written to `~/.claude/rules/` any more: only Claude
 that directory, and with both it would load every rule twice. The directories start with a dot
 so that chezmoi does not write them into the home directory.
 
+My own skills that every harness can use (`my-plan`, `my-run`, `my-learn`) have one source
+each, `dot_agents/skills/<name>/`, written to `~/.agents/skills/<name>/`, and a link to it in
+each harness's skills directory: `~/.claude/skills`, `~/.codex/skills` and
+`~/.gemini/config/skills`, the same places Omarchy links its skills into. A new shared skill
+starts there, with the three `symlink_<name>` files, not under `dot_claude/skills`. They are
+loaded only when I ask for one: `disable-model-invocation: true` in the frontmatter holds that
+for Claude Code and `agy`, and Codex reads it from `agents/openai.yaml` beside the `SKILL.md`
+(`allow_implicit_invocation: false`). The texts of `my-plan` and `my-run` are the board
+project's (`skill/` there) and are copied from it, not edited here. `my-memory-review` stays
+under `dot_claude/skills`: it reviews Claude Code's own memory files, which no other harness has.
+
 `dot_codex/modify_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
 32 KiB of instructions, global and project together, and drops the rest silently; the global
 file alone is near that.
