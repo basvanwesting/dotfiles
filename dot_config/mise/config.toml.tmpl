@@ -1,13 +1,14 @@
-{{- /* The omarchy-settings package (its omarchy-tools.toml stands in for the whole
-     package) declares these tools system-wide, lazy and self-updating, and upgrade
-     settings in /etc/mise/conf.d. A user entry outranks the declaration and stops
-     auto_update, so migrations 1791382872 (tool `latest` entries) and 1792343225
-     (auto_prune) strip them from this file. Only machines without the package (the
-     Mac) list them here. node is gated too: Omarchy declares it, so the Mac's pin is
-     not imposed on Omarchy machines; projects pin their own node. Keyed on the file,
-     not the OS: a fresh Omarchy install before omarchy-settings converges after its
-     migrations. */ -}}
-{{- $omarchy := stat "/etc/mise/conf.d/omarchy-tools.toml" -}}
+{{- /* On Omarchy (since 4.6) these tools are pacman packages: nodejs and
+     playwright-cli in the base install, github-cli, claude-code, openai-codex and
+     muse-code added by hand (README, Install) or by migration 1795441383 on upgrade.
+     omarchy-settings sets auto_prune in /etc/mise/conf.d. So only other machines
+     (the Mac) list them here. The global node on Omarchy is the nodejs package;
+     projects pin their own. Migration 1795441383 moved the node
+     Omarchy used to declare in mise into this file as a pin; the template drops it on
+     purpose, so mise and pacman don't hold the same node twice. Keyed on the OS: the
+     old key, /etc/mise/conf.d/omarchy-tools.toml, is kept empty by 4.6 only for older
+     migrations and may go. */ -}}
+{{- $omarchy := eq (get .chezmoi.osRelease "id") "omarchy" -}}
 [tools]
 flyctl = "latest"
 lua-language-server = "latest"

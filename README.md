@@ -186,6 +186,7 @@ Then give the machine its `op-agent` token, see [Secrets](#secrets-1password).
 ```sh
 omarchy pkg add chezmoi ripgrep fd sd lazygit
 omarchy pkg add syncthing                           # on machines that hold ~/Sync, then see "Syncthing"
+omarchy pkg add github-cli claude-code openai-codex muse-code   # on machines that run agents; mise lists them only off Omarchy
 # neovim is only a dependency of omarchy-nvim; `pkg drop` is `pacman -Rns` and would take it along.
 sudo pacman -D --asexplicit neovim && omarchy pkg drop omarchy-nvim   # see "Neovim on Omarchy"
 # LazyVim's config and its 260 MB plugin/mason data live in nvim's dirs, which ours reuses; set them aside.
@@ -465,6 +466,7 @@ sudo systemctl enable --now btrfs-scrub@-.timer   # monthly checksum verify; unc
 printf '[Autologin]\nUser=%s\nSession=hyprland-uwsm\nRelogin=true\n' "$USER" | sudo tee /etc/sddm.conf.d/20-autologin.conf
 sudo systemctl restart sddm                         # Hyprland now runs on seat0: pgrep -u "$USER" Hyprland
 omarchy pkg add smartmontools                       # drive health: smartctl -a /dev/nvme0
+omarchy pkg add github-cli claude-code openai-codex muse-code   # agents; mise lists them only off Omarchy
 install -d -m 700 ~/.config/op      # then place agent.token, 0600, from 1Password
 chezmoi init https://github.com/basvanwesting/dotfiles.git      # fetch stays https: the server has no SSH key
 # write ~/.config/chezmoi/chezmoi.toml: role = "server"
