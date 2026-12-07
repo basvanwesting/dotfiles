@@ -15,7 +15,7 @@ case ":$PATH:" in
 esac
 
 # 24h wait on new releases when resolving dependencies, time for a poisoned release to be
-# caught (global CLAUDE.md, Security). Env, not per-tool config files: one place, and it
+# caught (global AGENTS.md, Security). Env, not per-tool config files: one place, and it
 # reaches agent shells. mise has the same wait built in. Installs from a lockfile are not
 # held back.
 export HEX_COOLDOWN=1d

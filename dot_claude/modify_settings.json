@@ -4,7 +4,7 @@
      key passes through. Both are guards against slips, not walls.
 
      Read deny rules for the two places on a desktop that hold my authority instead of the
-     agents' (global CLAUDE.md, Security): the 1Password SSH agent socket and the file
+     agents' (global AGENTS.md, Security): the 1Password SSH agent socket and the file
      where a plain gh login would sit (it stays logged out). They stop the Read tool, not
      a shell command.
 

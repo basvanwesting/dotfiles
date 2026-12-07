@@ -1,6 +1,6 @@
 ---
 name: my-learn
-description: File a lesson from this session as a user-level rule in ~/.claude/rules/ through the chezmoi dotfiles (pull, write, apply, commit, push), or move a rule through probation, restore or retirement. Use after a review remark that generalises beyond the instance.
+description: File a lesson from this session as a user-level rule in the chezmoi dotfiles (.agent-rules/, rendered into ~/.agents/AGENTS.md for every harness) (pull, write, apply, commit, push), or move a rule through probation, restore or retirement. Use after a review remark that generalises beyond the instance.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Turn a review remark into one rule file. Rules are considerations the agent weig
 
 ## 1. Draft
 
-Source: the remark and the instance in this conversation, or the argument given. Check the rules first (`ls dot_claude/exact_rules/ dot_claude/exact_rules-probation/`, grep key terms):
+Source: the remark and the instance in this conversation, or the argument given. Check the rules first (`ls .agent-rules/ .agent-rules-probation/`, grep key terms):
 - A probation rule matches the remark's failure: restore it (section 3), don't draft a new one.
 - A loaded rule already covers it: propose sharpening that file instead of adding a sibling.
 
@@ -39,26 +39,26 @@ Example failure: <the instance, concrete: names, numbers, what was asked, what t
 - `kind:` per `knowledge-lives-in-the-codebase`: a patch needs `model:`, and goes to probation at the next model release.
 - State the reason, not only the instruction: a reason carries to cases the incident didn't show.
 - Principle, tell, one example. No compliance instructions, no lists of situations: a long rule matches more than the failure it came from and starts hampering.
-- Filename: kebab-case slug of the title, `dot_claude/exact_rules/<slug>.md`.
+- Filename: kebab-case slug of the title, `.agent-rules/<slug>.md`.
 
 Show the full file. Wait for approval.
 
 ## 2. Write through chezmoi
 
-Source is `~/.local/share/chezmoi`; the target `~/.claude/rules/` is never edited directly. The source dirs are `exact_`: chezmoi removes a target whose source is gone, so a moved or deleted rule also unloads on other machines.
+Source is `~/.local/share/chezmoi`. A rule has no target file of its own: `dot_agents/AGENTS.md.tmpl` renders every file of `.agent-rules/` into the Rules section of `~/.agents/AGENTS.md`, which each harness's global instruction file links to, so a rule loads in every harness and a moved or deleted one unloads on every machine at its next apply. The target is never edited directly. (The dot keeps chezmoi from writing the directories themselves into the home directory.)
 
 1. `git -C ~/.local/share/chezmoi pull --rebase`. On conflict: stop, report, do not resolve (other agents on other machines push here too).
-2. Write the file under `dot_claude/exact_rules/`.
-3. `chezmoi apply ~/.claude/rules/<slug>.md`, then `chezmoi diff ~/.claude/rules/<slug>.md` must be empty and the target must exist.
+2. Write the file under `.agent-rules/`.
+3. `chezmoi apply ~/.agents/AGENTS.md`, then `chezmoi diff ~/.agents/AGENTS.md` must be empty and the rule's title must be in the target (`rg -F '### <title>' ~/.agents/AGENTS.md`).
 4. Commit only that file: summary `Add rule: <lowercased title>` (~60 chars), blank line, 3–6 line body with the lesson and the incident in one sentence each, then the trailer `Reviewed-by: owner (draft approved)`: the user's approval of the text is its review, and `dotpush` refuses a commit without a `Reviewed-by` trailer.
-5. `printf 'y\n' | dotpush`. It shows the outgoing commits, checks the trailer and the tailnet identifiers, then pushes; on a refusal, stop and report its output. Besides the `board` tool's board-data sync, this is the one place an agent pushes, and it goes over SSH with the user's key, so the 1Password prompt is the user's approval of the push: the text was approved in step 1, and an unpushed rule is what turns the next machine's pull into a rebase. Other machines pick the rule up when the user runs `dotpull`, which shows the incoming commits and applies them only after the user approves. Never run `chezmoi update` there: the target under `~/.claude/rules/` only changes on apply, and that apply is the user's review. On the server (ser8) there is no SSH key: the push only works in a session with a forwarded agent. When it fails there, leave the commit, do not look for another way to push, and report that the user has to push it.
+5. `printf 'y\n' | dotpush`. It shows the outgoing commits, checks the trailer and the tailnet identifiers, then pushes; on a refusal, stop and report its output. Besides the `board` tool's board-data sync, this is the one place an agent pushes, and it goes over SSH with the user's key, so the 1Password prompt is the user's approval of the push: the text was approved in step 1, and an unpushed rule is what turns the next machine's pull into a rebase. Other machines pick the rule up when the user runs `dotpull`, which shows the incoming commits and applies them only after the user approves. Never run `chezmoi update` there: the target `~/.agents/AGENTS.md` only changes on apply, and that apply is the user's review. On the server (ser8) there is no SSH key: the push only works in a session with a forwarded agent. When it fails there, leave the commit, do not look for another way to push, and report that the user has to push it.
 
-Report the commit hash and the target path.
+Report the commit hash and the rule's title as it stands in `~/.agents/AGENTS.md`.
 
 ## 3. Probation, restore, retire
 
-`/my-memory-review` lists candidates; act only when asked. At every model release, every `kind: patch` rule goes to probation regardless of age (one commit per rule); recurrence is noticed by the fresh-eyes review or the user and restores it. Each step: same pull, the move below, `chezmoi apply ~/.claude`, `chezmoi diff ~/.claude` empty, check the target is where the step says, commit only that rule with the trailer `Reviewed-by: owner (requested)`, `printf 'y\n' | dotpush`.
+`/my-memory-review` lists candidates; act only when asked. At every model release, every `kind: patch` rule goes to probation regardless of age (one commit per rule); recurrence is noticed by the fresh-eyes review or the user and restores it. Each step: same pull, the move below, `chezmoi apply ~/.agents/AGENTS.md`, `chezmoi diff ~/.agents/AGENTS.md` empty, check the rule's title is in the target or gone from it as the step says, commit only that rule with the trailer `Reviewed-by: owner (requested)`, `printf 'y\n' | dotpush`.
 
-- **Probation**: `git mv dot_claude/exact_rules/<slug>.md dot_claude/exact_rules-probation/`, add `probation: <today>` to the frontmatter. Target moves to `~/.claude/rules-probation/`, which Claude Code does not load. Commit `Probation rule: <title>`, body: why the review should catch it unaided.
-- **Restore**: when a review remark matches a probation rule's tell. Move it back to `dot_claude/exact_rules/`, replace `probation:` with `restored: <today>`. Commit `Restore rule: <title>`, body: the recurrence (project, what slipped). No new probation for it before the next model release.
+- **Probation**: `git mv .agent-rules/<slug>.md .agent-rules-probation/`, add `probation: <today>` to the frontmatter. It leaves the rendered Rules section, so no harness loads it. Commit `Probation rule: <title>`, body: why the review should catch it unaided.
+- **Restore**: when a review remark matches a probation rule's tell. Move it back to `.agent-rules/`, replace `probation:` with `restored: <today>`. Commit `Restore rule: <title>`, body: the recurrence (project, what slipped). No new probation for it before the next model release.
 - **Retire**: a probation rule two months or more on probation with no matching remark: `git rm`. Commit `Retire rule: <title>`, body: no recurrence since <probation date>, or superseded by <rule>. A loaded rule is never retired directly; it goes through probation first.

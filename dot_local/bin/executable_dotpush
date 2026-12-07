@@ -1,7 +1,7 @@
 #!/bin/sh
 # dotpush: push the dotfiles, the outgoing twin of `dotpull` (README "Workflow"). This repo is
 # public and every machine applies it, so before the push: every outgoing commit in full, every
-# one carries a Reviewed-by trailer (the fresh-eyes review ran, global CLAUDE.md Commit Loop),
+# one carries a Reviewed-by trailer (the fresh-eyes review ran, global AGENTS.md Commit Loop),
 # and no identifier of this tailnet is in it. Catches a skipped review or a slip, not intent.
 # Exit 1 on any failure; nothing is pushed then.
 set -u

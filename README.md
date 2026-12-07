@@ -2,7 +2,7 @@
 
 One repo for every machine: macOS laptops, Omarchy desktops, a headless Omarchy server, and a
 throwaway Linux shell image. Shared here: herdr, ghostty, git defaults, starship, nvim (kickstart),
-`~/.config/shell/{env,aliases,functions}.sh`, `~/.claude/CLAUDE.md`, `~/.local/bin/op-agent`.
+`~/.config/shell/{env,aliases,functions}.sh`, `~/.agents/AGENTS.md`, `~/.local/bin/op-agent`.
 Machine-local and unmanaged: `~/.config/shell/local.sh` (client project shortcuts; sourced by
 aliases.sh if present) and git identity (see the OS layer table). Hyprland/Omarchy config is Omarchy's;
 the mail and calendar window groups hook in beside it (see "Mail and calendar on Omarchy").
@@ -106,7 +106,7 @@ xdg-mime default mail-compose.desktop x-scheme-handler/mailto
 |------|----------|--------|
 | `desktop` | MacBook Pro, ser9 | SSH via the 1Password agent, only `.pub` selector files on disk. Agents work here: service-account token, accepts Tailscale SSH |
 | `client` | MacBook Air, mitx-omg | as `desktop` for me, but no agents: no service-account token, Tailscale shields up, no SSH server. The dotfiles render the same; the difference is what [`fleet-check`](#fleet-check) expects |
-| `server` | ser8 | headless: no SSH key and no `IdentityAgent`, so ssh works only through an agent forwarded by the user (`ssh -A`), `.config/systemd/user/herdr-server.service` installed, server-specific rules in `~/.claude/CLAUDE.md` |
+| `server` | ser8 | headless: no SSH key and no `IdentityAgent`, so ssh works only through an agent forwarded by the user (`ssh -A`), `.config/systemd/user/herdr-server.service` installed, server-specific rules in `~/.agents/AGENTS.md` |
 | `container` | shell image | assumed offline and viewed through someone else's terminal: no nerd-font glyphs, nvim treesitter auto-install and gitsigns off, no 1Password |
 
 `role` is the only data variable. Older `have_nerd_font`, `personal`, `offline`, `remote` keys in a
@@ -137,7 +137,7 @@ dotpush                                # by hand, nothing leaves a machine unask
 `dotpush` (`~/.local/bin`) shows every outgoing commit in full and pushes after a yes, but refuses
 when upstream moved (`dotpull` first), when a commit lacks a `Reviewed-by:` trailer, or when a
 commit's message or diff holds this tailnet's name or a node's tailnet IP. The trailer says the
-fresh-eyes review ran (global CLAUDE.md, Commit Loop: never skipped here, doc-only included, since
+fresh-eyes review ran (global AGENTS.md, Commit Loop: never skipped here, doc-only included, since
 this repo is public): `Reviewed-by: fresh-eyes` from an agent's review, `Reviewed-by: owner (draft
 approved)` or `owner (requested)` from `/my-learn`, or my own value when I committed by hand. The identifiers are
 read live from `tailscale status`, so the script holds none; without a tailscale CLI it refuses.
@@ -300,6 +300,30 @@ chezmoi apply
 Then `git clone https://github.com/zsh-users/zsh-autosuggestions ~/.local/share/zsh-autosuggestions` and pre-sync nvim plugins at build time
 (`nvim --headless "+Lazy! sync" +qa`), because at run time the image is assumed offline.
 
+## Agent instructions (decided 2026-12-07)
+
+One file holds my instructions for every coding agent: `~/.agents/AGENTS.md`, rendered from
+`dot_agents/AGENTS.md.tmpl`. Each harness's global instruction file is a link to it, made by
+chezmoi: `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex) and
+`~/.gemini/config/AGENTS.md` (Antigravity's `agy`). The path and the link targets are the ones
+Omarchy's `omarchy agent instructions` uses, so the two agree, and a Mac gets the same without
+Omarchy. Before this the file was `~/.claude/CLAUDE.md` and only Claude Code read it: a worker on
+another harness knew nothing of the commit loop, the push rule or the secrets rules.
+
+The rules filed through `/my-learn` are one file each in `.agent-rules/` (on probation:
+`.agent-rules-probation/`), and the template renders the loaded ones into a Rules section of
+that same file. They are not written to `~/.claude/rules/` any more: only Claude Code loads
+that directory, and with both it would load every rule twice. The directories start with a dot
+so that chezmoi does not write them into the home directory.
+
+`dot_codex/modify_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
+32 KiB of instructions, global and project together, and drops the rest silently; the global
+file alone is near that.
+
+Rejected: a render per harness (three texts to keep true; what is specific to one harness
+stands under a heading that names it); linking through `omarchy agent instructions` (it
+exists on Omarchy only, and its link would fight chezmoi's file).
+
 ## Secrets (1Password)
 
 Every API key or token that active work by an agent or dev shell needs is a field on an item in the `agents` vault
@@ -423,7 +447,7 @@ fleet-check
 ```
 
 Rule for any future systemd unit that needs a secret (none does today; `herdr-server.service` has
-none): `LoadCredential=` rather than `EnvironmentFile=`. `~/.claude/CLAUDE.md` carries the
+none): `LoadCredential=` rather than `EnvironmentFile=`. `~/.agents/AGENTS.md` carries the
 day-to-day rules for agents.
 
 ## Server role (ser8)
@@ -717,7 +741,7 @@ block, with `tag:server` owned by `autogroup:admin`:
 ```
 
 - `accept`, not the default `check`: `check` re-auths in a browser every 12h, a prompt that turns into a
-  habit and that nothing unattended can answer. Inside the tailnet is trusted (global CLAUDE.md, Security).
+  habit and that nothing unattended can answer. Inside the tailnet is trusted (global AGENTS.md, Security).
 - The edge is direction instead: ser8 is tagged `tag:server` (`sudo tailscale set --advertise-tags=tag:server`),
   so it is no longer one of my own devices and matches no `src`. The always-on box cannot open a session
   on a machine where I sit, next to the 1Password app and the browser. To go on from ser8, connect from

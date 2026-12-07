@@ -1,0 +1,14 @@
+#!/bin/sh
+# Codex owns ~/.codex/config.toml and rewrites it, so this only sets one key and
+# passes the rest through. project_doc_max_bytes: codex reads at most 32 KiB of
+# instructions, the global AGENTS.md and a project's together, and cuts the rest
+# without a word; ours is near that alone, so the limit is raised.
+key='project_doc_max_bytes = 131072'
+in=$(cat)
+if printf '%s\n' "$in" | grep -q '^project_doc_max_bytes'; then
+  printf '%s\n' "$in" | sed "s/^project_doc_max_bytes.*/$key/"
+elif [ -n "$in" ]; then
+  printf '%s\n%s\n' "$key" "$in"
+else
+  printf '%s\n' "$key"
+fi
