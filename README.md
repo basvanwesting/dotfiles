@@ -329,7 +329,11 @@ under `dot_claude/skills`: it reviews Claude Code's own memory files, which no o
 
 `dot_codex/modify_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
 32 KiB of instructions, global and project together, and drops the rest silently; the global
-file alone is near that.
+file consumes part of that budget. In the 2026-12-07 Antigravity session recorded in board talk t27, only 23,740 bytes of a 27,804-byte file reached the session. Its final three rules were missing. `fleet-check` measures the installed file on every role, with a ceiling of 22,000 bytes and reports a failure when the file exceeds it. The tells and incident examples stay with their rules because they show when the principle applies.
+
+The quality section takes its four layers from José Valim's [Evolving programming languages in the AI era](https://dashbit.co/blog/evolving-ai-era). A fresh reviewer can still judge intent where a mechanical proxy fails.
+
+The commit message is the owner's normal read, so an author who cannot name the cause of a fix brings it back for discussion. Under a brief the design was approved before the worker started, and waiting on a second commit approval would defeat the split. Migration diffs get their human read at the push.
 
 The file holds what an agent acts on, an agent's intent included; what explains a file or a setup
 to me lives here. One such note, moved out on 2026-12-07, on `~/.claude/keybindings.json`:
@@ -876,6 +880,7 @@ and prints no secret.
 | the `~/Work/board-data` clone's push URL is https (when the clone exists) | yes | yes | not checked |
 | the vault PATs cannot push the dotfiles (a dry-run https push is refused) | yes | yes | not checked |
 | credential helpers that can answer for GitHub, set outside `github.inc` (exempt: system config, which the reset drops, and a helper scoped to another host such as `git.heroku.com`) | none | none | none |
+| Global agent instructions, bytes | ≤ 22,000 | ≤ 22,000 | ≤ 22,000 |
 | 24h release cooldown in a fresh shell | yes | yes | yes |
 | `~/workspace` beside `~/Work` ([Code lives in ~/Work](#code-lives-in-work-decided-2026-11-18)) | none | none | none |
 | Claude trust on `~` or `~/Work` (a trusted parent counts) | no | no | no |

@@ -91,7 +91,9 @@ for link in .claude/CLAUDE.md .codex/AGENTS.md .gemini/config/AGENTS.md; do
   is "~/$link is the one instruction file" yes \
     "$(yn test "$(readlink -f "$HOME/$link" 2>/dev/null)" = "$(readlink -f "$HOME/.agents/AGENTS.md" 2>/dev/null)")"
 done
-is "~/.agents/AGENTS.md holds the rules" yes "$(yn grep -q '^## Rules$' "$HOME/.agents/AGENTS.md")"
+instructions="$HOME/.agents/AGENTS.md"
+is "~/.agents/AGENTS.md holds the rules" yes "$(yn grep -q '^## Rules$' "$instructions")"
+is "~/.agents/AGENTS.md is at most 22000 bytes" yes "$(yn test "$(wc -c < "$instructions")" -le 22000)"
 is "~/.claude/rules is gone (rules would load twice)" no "$(yn test -e "$HOME/.claude/rules")"
 is "codex's instruction limit is raised" yes "$(yn grep -q '^project_doc_max_bytes' "$HOME/.codex/config.toml")"
 
