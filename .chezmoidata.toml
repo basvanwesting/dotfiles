@@ -11,3 +11,4 @@
 #             viewed through someone else's terminal, so no nerd font, no
 #             auto-updates, no 1Password; zsh + nvim + starship ship even on Linux.
 role = "desktop"
+global_agent_instructions_max_bytes = 22000

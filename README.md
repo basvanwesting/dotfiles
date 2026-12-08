@@ -329,7 +329,7 @@ under `dot_claude/skills`: it reviews Claude Code's own memory files, which no o
 
 `dot_codex/modify_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
 32 KiB of instructions, global and project together, and drops the rest silently; the global
-file consumes part of that budget. In the 2026-12-07 Antigravity session recorded in board talk t27, only 23,740 bytes of a 27,804-byte file reached the session. Its final three rules were missing. `fleet-check` measures the installed file on every role, with a ceiling of 22,000 bytes and reports a failure when the file exceeds it. The tells and incident examples stay with their rules because they show when the principle applies.
+file consumes part of that budget. In the 2026-12-07 Antigravity session recorded in board talk t27, only 23,740 bytes of a 27,804-byte file reached the session. Its final three rules were missing. `fleet-check` measures the installed file on every role and reports a failure when it exceeds the 22,000-byte ceiling. `/my-learn` renders the candidate file and checks that same ceiling before committing a loaded rule, both when adding and restoring one. Both read `global_agent_instructions_max_bytes` from `.chezmoidata.toml`. The tells and incident examples stay with their rules because they show when the principle applies.
 
 The quality section takes its four layers from José Valim's [Evolving programming languages in the AI era](https://dashbit.co/blog/evolving-ai-era). A fresh reviewer can still judge intent where a mechanical proxy fails.
 
