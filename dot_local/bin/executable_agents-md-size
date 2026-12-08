@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source_dir=$(chezmoi source-path)
+data_file="$source_dir/.chezmoidata.toml"
+
+# Read the repository value directly because host config can override merged data.
+if ! ceiling=$(awk '
+    /^[[:space:]]*global_agent_instructions_max_bytes[[:space:]]*=/ { entries++ }
+    /^global_agent_instructions_max_bytes = (0|[1-9][0-9]*)$/ { ceiling = $3 }
+    END {
+        if (entries != 1 || ceiling == "") exit 1
+        print ceiling
+    }
+' "$data_file"); then
+    printf 'Expected one global_agent_instructions_max_bytes = <integer> in %s\n' "$data_file" >&2
+    exit 1
+fi
+
+status=0
+# The roles are documented in .chezmoidata.toml. Override both axes so the
+# rule is checked against every installation, including the longer branches.
+for role in desktop client server container; do
+    for os in linux darwin; do
+        overrides=$(printf '{"role":"%s","chezmoi":{"os":"%s"}}' "$role" "$os")
+        if ! bytes=$(chezmoi execute-template --file "$source_dir/dot_agents/AGENTS.md.tmpl" \
+            --override-data "$overrides" | wc -c); then
+            printf '%s / %s: render failed\n' "$role" "$os" >&2
+            status=1
+            continue
+        fi
+
+        printf '%s / %s: %d bytes (ceiling %s)\n' "$role" "$os" "$bytes" "$ceiling"
+        if (( bytes > ceiling )); then
+            status=1
+        fi
+    done
+done
+exit "$status"
