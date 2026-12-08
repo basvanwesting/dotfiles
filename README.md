@@ -327,7 +327,7 @@ for Claude Code and `agy`, and Codex reads it from `agents/openai.yaml` beside t
 project's (`skill/` there) and are copied from it, not edited here. `my-memory-review` stays
 under `dot_claude/skills`: it reviews Claude Code's own memory files, which no other harness has.
 
-`dot_codex/modify_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
+`dot_codex/modify_private_config.toml` raises Codex's `project_doc_max_bytes`: Codex reads at most
 32 KiB of instructions, global and project together, and drops the rest silently; the global
 file consumes part of that budget. In the 2026-12-07 Antigravity session recorded in board talk t27, only 23,740 bytes of a 27,804-byte file reached the session. Its final three rules were missing. `fleet-check` measures the installed file on every role and reports a failure when it exceeds the 22,000-byte ceiling. Before committing a new or restored rule, `/my-learn` runs `agents-md-size` from the source tree to check each role and OS against the same ceiling. Both read `global_agent_instructions_max_bytes` from `.chezmoidata.toml`. The tells and incident examples stay with their rules because they show when the principle applies.
 
