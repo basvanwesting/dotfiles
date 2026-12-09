@@ -366,6 +366,12 @@ same on every machine, so no project names a machine. It authenticates with a se
 (Agiler BV; the Family plan has none), never with the desktop app: the app authorizes a CLI for the
 whole account, a service account is scoped read-only to one vault and never prompts.
 
+`op run` masks the injected values in the consumer's output, and `op-agent` refuses `--no-masking`
+unless stdout and stderr are a terminal: an agent's command output is a transcript, where a printed
+key is a leak (two keys leaked that way from a headless test run, 2026-12-09). An interactive server
+in a terminal still needs the flag, as masking pipes the TTY away. An agent that leaks a value anyway
+reports it by name and place: rotating is cheap, an unreported leak is not.
+
 | Vault | Holds | Read by |
 |-------|-------|---------|
 | `ser8-host` | backup copy of ser8's `agents` token | nobody (no service account) |

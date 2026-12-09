@@ -2,6 +2,7 @@
 # op, already authenticated for this machine. Same command surface on every
 # machine, so project instructions never name one.
 # Usage: op-agent run --env-file <dotenv with op:// refs> -- <cmd>
+#        (--no-masking only with stdout and stderr on a terminal, see below)
 #        op-agent read op://agents/<item>/<field> | <consumer>
 # Service account scoped to the `agents` vault, read-only, one per machine.
 # The token is read here and handed only to the op process: it never enters a
@@ -13,13 +14,24 @@ token_file="$HOME/.config/op/agent.token"
 if [ "$1" = run ]; then
   # `op run` forwards its whole environment to <cmd>, token included.
   # Rebuild argv with `env -u OP_SERVICE_ACCOUNT_TOKEN` right after the first `--`.
-  n=$#; i=0; done_=
+  n=$#; i=0; done_=; nomask=
   while [ "$i" -lt "$n" ]; do
     a=$1; shift; i=$((i + 1))
     set -- "$@" "$a"
+    if [ -z "$done_" ]; then
+      case "$a" in --no-masking=false) nomask= ;; --no-masking|--no-masking=*) nomask=1 ;; esac
+    fi
     if [ -z "$done_" ] && [ "$a" = -- ]; then
       set -- "$@" env -u OP_SERVICE_ACCOUNT_TOKEN; done_=1
     fi
   done
+  # `op run` masks the injected values in <cmd>'s output. Unmasked output is
+  # for a person at a terminal (masking pipes the TTY away from an interactive
+  # server); captured output is a transcript or a log, where a printed secret
+  # is a leak. An agent's command never has a terminal, so it stays masked.
+  if [ -n "$nomask$OP_RUN_NO_MASKING" ] && ! { [ -t 1 ] && [ -t 2 ]; }; then
+    echo "op-agent: refusing unmasked output off a terminal: stdout or stderr is captured, so drop --no-masking (and OP_RUN_NO_MASKING). It is for an interactive terminal only." >&2
+    exit 1
+  fi
 fi
 OP_SERVICE_ACCOUNT_TOKEN="$(cat "$token_file")" exec op "$@"
