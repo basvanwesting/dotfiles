@@ -1,0 +1,8 @@
+{{- /* Empty without delta: a renderer that is not installed would leave lazygit's diff panel
+     blank. Same flags as GIT_PAGER in ~/.config/shell/env.sh. `git.diffRenderers` is the key
+     lazygit 0.67 documents; it migrated an older `git.pagers` to it. */ -}}
+{{- if lookPath "delta" -}}
+git:
+  diffRenderers:
+    - command: delta --{{ "{{colorScheme}}" }} --paging=never --max-line-length 0
+{{ end -}}

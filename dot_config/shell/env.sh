@@ -22,6 +22,16 @@ export HEX_COOLDOWN=1d
 export NPM_CONFIG_MIN_RELEASE_AGE=1 # days
 export UV_EXCLUDE_NEWER="1 day"
 
+# Diffs through delta where it is installed: it marks the changed words inside a changed line,
+# which a line diff of a paragraph-long line (AGENTS.md, skills) does not show. The pager of
+# plain git and so of dotpush and dotpull; lazygit has its own setting (~/.config/lazygit).
+# Env, not core.pager in our git include: that is rendered at apply, so it lags an install or
+# removal of delta; the shell tests at each start. No line is truncated (delta's default cuts
+# at 3000).
+if command -v delta >/dev/null 2>&1; then
+  export GIT_PAGER="delta --max-line-length 0"
+fi
+
 # hyprctl from ssh shells and herdr panes (herdr-server starts outside Hyprland), so the
 # headless ser8's windows can be maintained from there. Only fills in a missing or dead
 # instance (Hyprland restarted via Relogin); a value Hyprland set itself is left alone.

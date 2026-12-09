@@ -173,6 +173,7 @@ on a machine with that OS (the Mac cannot render the Linux side of `.chezmoi.os`
 brew install chezmoi
 chezmoi init --apply https://github.com/basvanwesting/dotfiles.git   # desktop role needs no chezmoi.toml
 brew bundle --global                                          # ~/.Brewfile
+chezmoi apply                                                 # again: lazygit's config names delta only once it is installed
 mise install                                                  # tools from ~/.config/mise/config.toml
 sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs)"
 git config --file ~/.gitconfig user.name "..."               # identity is per machine, not in this repo
@@ -184,7 +185,7 @@ Then give the machine its `op-agent` token, see [Secrets](#secrets-1password).
 ## Install (Omarchy desktop)
 
 ```sh
-omarchy pkg add chezmoi ripgrep fd sd lazygit
+omarchy pkg add chezmoi ripgrep fd sd lazygit git-delta
 omarchy pkg add syncthing                           # on machines that hold ~/Sync, then see "Syncthing"
 omarchy pkg add github-cli claude-code openai-codex muse-code   # on machines that run agents; mise lists them only off Omarchy
 # neovim is only a dependency of omarchy-nvim; `pkg drop` is `pacman -Rns` and would take it along.
@@ -194,6 +195,13 @@ for d in .config/nvim .local/share/nvim .local/state/nvim .cache/nvim; do mv ~/$
 chezmoi init --apply https://github.com/basvanwesting/dotfiles.git   # desktop role needs no chezmoi.toml
 mise install                                                  # tools from ~/.config/mise/config.toml
 ```
+
+`git-delta` is the diff pager of git (`GIT_PAGER` in `~/.config/shell/env.sh`, so of `dotpush` and
+`dotpull` too) and of lazygit (`~/.config/lazygit/config.yml`): it marks the changed words inside a
+changed line, where a plain line diff repeats a paragraph-long line of AGENTS.md or a skill whole.
+Neither names delta where it is missing: the shell tests for it at start (a new shell after the
+install), and the lazygit file is rendered at `chezmoi apply`, so apply once more after installing
+delta. On macOS that is after `brew bundle --global`, which comes after the first apply.
 
 Git identity normally comes from Omarchy's first-run wizard and lives in `~/.config/git/config`. If
 `git config user.name` is empty, set it there. The shell source block lands in Omarchy's `~/.bashrc`
@@ -530,7 +538,7 @@ unencrypted disk physical access already meant full access; this only lowers the
 a USB stick to plugging in a monitor.
 
 ```sh
-omarchy pkg add chezmoi ripgrep fd sd lazygit 1password-cli   # cli is not on a fresh install; `op-agent` needs it
+omarchy pkg add chezmoi ripgrep fd sd lazygit git-delta 1password-cli   # cli is not on a fresh install; `op-agent` needs it
 omarchy install service tailscale && sudo tailscale set --ssh --advertise-tags=tag:server   # delete the old ser8 node in the admin console first; the tag: see Tailscale
 omarchy toggle idle stay-awake     # always pass the mode: bare `toggle idle` flips it. Verify: omarchy toggle idle status
 sudo loginctl enable-linger "$USER"
