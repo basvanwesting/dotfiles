@@ -1,14 +1,51 @@
 #!/bin/sh
-# Codex owns ~/.codex/config.toml and rewrites it, so this only sets one key and
-# passes the rest through. project_doc_max_bytes: codex reads at most 32 KiB of
-# instructions, the global AGENTS.md and a project's together, and cuts the rest
-# without a word; ours is near that alone, so the limit is raised.
-key='project_doc_max_bytes = 131072'
-in=$(cat)
-if printf '%s\n' "$in" | grep -q '^project_doc_max_bytes'; then
-  printf '%s\n' "$in" | sed "s/^project_doc_max_bytes.*/$key/"
-elif [ -n "$in" ]; then
-  printf '%s\n%s\n' "$key" "$in"
+# Codex also owns this file. Keep its formatting when a local edit produces
+# exactly the desired TOML, including when both settings are already present.
+set -eu
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+cat > "$dir/current"
+parse='{{ fromToml .chezmoi.stdin | toToml }}'
+merge='{{ mergeOverwrite (fromToml .chezmoi.stdin) (dict "project_doc_max_bytes" 131072 "tui" (dict "keymap" (dict "chat" (dict "interrupt_turn" (list))))) | toToml }}'
+chezmoi execute-template --with-stdin "$merge" < "$dir/current" > "$dir/wanted"
+matches() {
+  chezmoi execute-template --with-stdin "$parse" < "$1" > "$dir/parsed" 2>/dev/null &&
+    cmp -s "$dir/parsed" "$dir/wanted"
+}
+
+if matches "$dir/current"; then
+  cat "$dir/current"
+  exit
+fi
+
+awk '
+  /^[[:space:]]*project_doc_max_bytes[[:space:]]*=/ {
+    sub(/=[[:space:]]*[0-9_]+/, "= 131072")
+    limit = 1
+  }
+  /^[[:space:]]*\[/ {
+    chat = $0 ~ /^[[:space:]]*\[tui\.keymap\.chat\]/
+    if (chat) seen_chat = 1
+  }
+  chat && /^[[:space:]]*interrupt_turn[[:space:]]*=/ {
+    sub(/=[[:space:]]*(\[[^]]*\]|"[^"]*"|\047[^\047]*\047)/, "= []")
+    binding = 1
+  }
+  { lines[NR] = $0; if (chat && !header) header = NR }
+  END {
+    if (!limit) print "project_doc_max_bytes = 131072"
+    for (i = 1; i <= NR; i++) {
+      print lines[i]
+      if (i == header && !binding) print "interrupt_turn = []"
+    }
+    if (!seen_chat) print "\n[tui.keymap.chat]\ninterrupt_turn = []"
+  }
+' "$dir/current" > "$dir/edited"
+
+if matches "$dir/edited"; then
+  cat "$dir/edited"
 else
-  printf '%s\n' "$key"
+  # Alternate TOML spellings (inline tables, multiline arrays) need the
+  # structural merge to avoid duplicate tables or changing unrelated keys.
+  cat "$dir/wanted"
 fi

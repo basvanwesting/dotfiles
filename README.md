@@ -347,6 +347,9 @@ The file holds what an agent acts on, an agent's intent included; what explains 
 to me lives here. One such note, moved out on 2026-12-07, on `~/.claude/keybindings.json`:
 Vim user — reflexively hits Esc as a "reset to normal mode" gesture with no intent to cancel. Esc is unbound from `chat:cancel` in `~/.claude/keybindings.json` (Chat context). Ctrl-C is the interrupt key. Editor mode stays on `normal` (not vim mode), because vim mode makes slash commands trigger search.
 
+Codex uses the same interrupt preference. Chezmoi clears the terminal UI’s
+`tui.keymap.chat.interrupt_turn` binding so Esc leaves a running turn alone.
+
 Rejected: a render per harness (three texts to keep true; what is specific to one harness
 stands under a heading that names it); linking through `omarchy agent instructions` (it
 exists on Omarchy only, and its link would fight chezmoi's file).

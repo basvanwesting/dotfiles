@@ -97,6 +97,7 @@ is "~/.agents/AGENTS.md holds the rules" yes "$(yn grep -q '^## Rules$' "$instru
 is "~/.agents/AGENTS.md is at most ${instructions_max_bytes:-unknown} bytes" yes "$(yn test -n "$instructions_max_bytes" && test "$(wc -c < "$instructions")" -le "$instructions_max_bytes")"
 is "~/.claude/rules is gone (rules would load twice)" no "$(yn test -e "$HOME/.claude/rules")"
 is "codex's instruction limit is raised" yes "$(yn grep -q '^project_doc_max_bytes' "$HOME/.codex/config.toml")"
+is "Codex Esc interrupt is unbound" '[]' "$(chezmoi execute-template --with-stdin '{{`{{ dig "tui" "keymap" "chat" "interrupt_turn" "missing" (fromToml .chezmoi.stdin) | toJson }}`}}' < "$HOME/.codex/config.toml")"
 
 # Pushing project code is mine on every role (project management: unpushed commits are my
 # todos). Where agents work, the rewrite of a push to ssh sits in the agents' environment
