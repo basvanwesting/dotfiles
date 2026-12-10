@@ -30,6 +30,8 @@ Planners and runners must run board writes sequentially; concurrent writes conte
 
 Use normal execution when the active harness permits the access a command needs. If it is known to exclude access to `~/Work/board-data`, request harness approval before the first attempt, including for reads such as `board ls`, `board show <id>` or `board agents`; if a normal read reveals that exclusion, retry through approval. Before the first write or sync attempt (for example `board run`, `board file <id>` or `board sync`), request approval when required. Ask the user if the harness cannot request it.
 
+An approval covers the `board` call it was requested for and the board-data access that call makes. It does not widen the sandbox for other commands. A board write or sync pushes board-data and can take about 5 s: if the harness backgrounds a command after a shorter foreground wait, raise that wait for board calls (10 s was enough for short ones). That wait only bounds the foreground; it is no limit on a run.
+
 ### Briefs and parked briefs
 
 The planner owns Design. The worker reports through `board`. Park finished briefs for unattended builds on the user's release. Edit them like drafts. `board run` skips them. List them with `board ls briefs --status parked`.
@@ -108,10 +110,12 @@ For simple changes whose design *is* the user's sentence (or a simple ready find
 
 ## Fresh read
 
-Before queueing or parking any non-light brief, a deep model checks the draft against committed code. In the repo, run `board agent --tier deep --not-supplier <supplier>` with your own supplier from `board agents` so other suppliers go first. Amendments skip the fresh read.
+Before queueing or parking any non-light brief, a deep model checks the draft against committed code. In the repo, run `board review <id> --brief --not-supplier <supplier>` with your own supplier from `board agents` so other suppliers go first. Amendments skip the fresh read.
 
+- **Board's review governs board work.** This section overrides the review rules of your global instructions for a brief: those describe a standalone session that spawns its own subagent and keeps one reviewer.
+- **Follow-ups:** another read of the same draft (after fixes, or to check a rebuttal) with the same command continues that reader's session when it can, for its warm context, and selects afresh when it cannot. Send the whole current Stdin each time, then the earlier findings with your fix or rebuttal of each: a reader that takes over sees only this. Whenever you want another reader, for any reason, run `board review <id> --brief --fresh --not-supplier <supplier>`: it asks the others first. Each brief starts with a fresh selection. A follow-up is your call, never a required round.
 - **Fallback:** if no agent answers or starts, use a fresh harness subagent with the same stdin and tell the user why. Name who answered from stderr's `answered by`. If it was your supplier, include the stderr lines explaining who failed or was skipped.
-- **Stdin:** only verbatim Source, the draft text (outside cwd), the four definitions above and these instructions: edit nothing, run nothing writing worker state (no tests/builds/migrations/dev server), read `git show HEAD:<path>` if the tree is dirty, and report only concrete findings of 6 kinds:
+- **Stdin:** only (but for a follow-up's findings and replies) verbatim Source, the draft text (outside cwd), the four definitions above and these instructions: edit nothing, run nothing writing worker state (no tests/builds/migrations/dev server), read `git show HEAD:<path>` if the tree is dirty, and report only concrete findings of 6 kinds:
   1. Design adds beyond or contradicts Source without marking it as planner's choice.
   2. A Premise fails at HEAD (verified in code).
   3. Verification would pass with the change wrong.
@@ -122,7 +126,7 @@ Before queueing or parking any non-light brief, a deep model checks the draft ag
 
 ## Delegating
 
-Use subagents within your harness. Across harnesses use `board agent <name>` or `board agent --tier <tier>` (`board agent --tier <tier> --not-supplier <supplier>` for independent reads, `board agent --tier fast` for exploration). One-offs keep no session and read only cwd. Pass context on stdin. Write access depends on harness (SPEC.md).
+Use subagents within your harness. Across harnesses use `board agent <name>` or `board agent --tier <tier>` (`board agent --tier <tier> --not-supplier <supplier>` for independent reads, `board agent --tier fast` for exploration). One-offs keep no session and read only cwd; a draft's fresh read goes through Fresh read above. Pass context on stdin. Write access depends on harness (SPEC.md).
 
 ## Talking to the user
 

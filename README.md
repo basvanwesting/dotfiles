@@ -138,7 +138,7 @@ dotpush                                # by hand, nothing leaves a machine unask
 when upstream moved (`dotpull` first), when a commit lacks a `Reviewed-by:` trailer, or when a
 commit's message or diff holds this tailnet's name or a node's tailnet IP. The trailer says the
 fresh-eyes review ran (global AGENTS.md, Commit Loop: never skipped here, doc-only included, since
-this repo is public): `Reviewed-by: fresh-eyes` from an agent's review, `Reviewed-by: owner (draft
+this repo is public): `Reviewed-by: fresh-eyes` from a standalone agent review, one `Reviewed-by:` per reviewer for a board-managed commit, `Reviewed-by: owner (draft
 approved)` or `owner (requested)` from `/my-learn`, or my own value when I committed by hand. The identifiers are
 read live from `tailscale status`, so the script holds none; without a tailscale CLI it refuses.
 
