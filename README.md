@@ -532,10 +532,13 @@ from the odd file name in Syncthing's journal lines); its
 credentials are revocable, see "If ser8 is stolen". Reopen if data lands there. Rejected: TPM2
 auto-unlock (only guards a pulled SSD), ssh unlock in the initramfs (dropbear; LAN-only, Tailscale
 isn't up yet).
-Hostname `ser8`. Unencrypted installs get no SDDM autologin; ser8 adds it (below), since gliff
+Hostname `ser8`. Unencrypted installs get no autologin; ser8 adds it (below), since gliff
 (`gliff --headless basvanwesting@ser8`, decided 2026-11-11) needs a running Hyprland session of
-this user and `gliff-server` attaches to one, it never starts one. `Relogin=true` restarts the
-session if Hyprland exits; with BIOS Always On, a power cut ends back in a gliff-ready session.
+this user and `gliff-server` attaches to one, it never starts one. With BIOS Always On, a power
+cut ends back in a gliff-ready session. greetd signs in once per boot: if Hyprland exits, the
+login screen stays until a reboot, and `fleet-check` fails meanwhile. Lost once, 2026-12:
+Omarchy's move from SDDM to greetd carried over `autologin.conf` only, not ser8's
+`20-autologin.conf`, so the next boot stopped at the login screen.
 Accepted: `stay-awake` also disables the idle lock, so the console session is never locked. With an
 unencrypted disk physical access already meant full access; this only lowers the bar from booting
 a USB stick to plugging in a monitor.
@@ -547,8 +550,8 @@ omarchy toggle idle stay-awake     # always pass the mode: bare `toggle idle` fl
 sudo loginctl enable-linger "$USER"
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 sudo systemctl enable --now btrfs-scrub@-.timer   # monthly checksum verify; unclean power cuts are the norm here
-printf '[Autologin]\nUser=%s\nSession=hyprland-uwsm\nRelogin=true\n' "$USER" | sudo tee /etc/sddm.conf.d/20-autologin.conf
-sudo systemctl restart sddm                         # Hyprland now runs on seat0: pgrep -u "$USER" Hyprland
+sudo omarchy-system-login "$USER" --autologin       # writes greetd's config; it signs in once per boot, so:
+sudo reboot                                         # Hyprland now runs on seat0: pgrep -u "$USER" Hyprland
 omarchy pkg add smartmontools                       # drive health: smartctl -a /dev/nvme0
 omarchy pkg add github-cli claude-code openai-codex muse-code   # agents; mise lists them only off Omarchy
 install -d -m 700 ~/.config/op      # then place agent.token, 0600, from 1Password
@@ -905,12 +908,14 @@ and prints no secret.
 | tagged `tag:server` | no | yes | no |
 | TCP listeners reachable from the LAN (Linux); one on the machine's tailnet address counts unless ufw is on, denies incoming by default and has no user rule that can open its port (any accepting rule not on `tailscale0` and not naming one other port) | none | shown, not judged | none |
 | disk encryption | yes | no, by decision | yes |
+| a running Hyprland session of the user, for gliff (asked with `hyprctl`) | not checked | yes | not checked |
 | data drives whose unlock boot pulls in (reachable from `default.target`), or that unlock without a passphrase (key file, TPM/FIDO2/PKCS#11 option; an enrolled LUKS token is not seen) | not checked | none | not checked |
 
 Not looked at: UDP listeners, and on macOS listeners and the Tailscale SSH server.
 
 Run it after changing a machine's setup, and on a machine that was off for a while. From another
-machine: `ssh <host> fleet-check`. A new expectation is added here and in the script together, and
+machine: `ssh <host> '~/.local/bin/fleet-check'` (a non-interactive ssh shell has no `~/.local/bin`
+on its PATH). A new expectation is added here and in the script together, and
 proven by breaking it once.
 
 ## Keybinding rules

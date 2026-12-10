@@ -287,5 +287,18 @@ if [ "$role" = server ]; then
   if [ -z "$nopass" ]; then ok "data drives that unlock without a passphrase: none"; else bad "data drives that unlock without a passphrase: $nopass"; fi
 fi
 
+# --- what has to be running
+# gliff-server attaches to a Hyprland session of this user and never starts one (README
+# "Server role"), so a boot that stops at the login screen leaves the headless server without
+# a remote desktop. Asked of Hyprland itself: an instance directory outlives a crash.
+if [ "$role" = server ]; then
+  hypr_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr"
+  hypr_live=no
+  for sig in $(ls "$hypr_dir" 2>/dev/null); do
+    if hyprctl -i "$sig" version >/dev/null 2>&1; then hypr_live=yes; break; fi
+  done
+  is "Hyprland session for gliff (autologin)" yes "$hypr_live"
+fi
+
 if [ "$fail" = 0 ]; then echo "fleet-check: matches role $role"; else echo "fleet-check: DRIFT from role $role"; fi
 exit "$fail"

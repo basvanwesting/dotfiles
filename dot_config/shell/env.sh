@@ -34,7 +34,7 @@ fi
 
 # hyprctl from ssh shells and herdr panes (herdr-server starts outside Hyprland), so the
 # headless ser8's windows can be maintained from there. Only fills in a missing or dead
-# instance (Hyprland restarted via Relogin); a value Hyprland set itself is left alone.
+# instance (Hyprland restarted); a value Hyprland set itself is left alone.
 # Newest live instance, as gliff-server picks. Shells older than a Hyprland restart: reload_all.
 # `command ls`: Omarchy aliases ls to eza, and interactive bash expands aliases in sourced
 # files. No glob: zsh errors on an unmatched one.
