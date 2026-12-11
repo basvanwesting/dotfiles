@@ -433,6 +433,12 @@ Tokens live as 0600 files in `~/.config/op` (next to op's own `config`) and are 
 never exported from a shell rc file such as `~/.config/shell/local.sh`, which every interactive shell
 (and every agent) would inherit.
 
+Infrastructure items (decided 2026-12-11) stay in `agents-disabled` except while that work runs, which is almost never:
+`fly` (Fly write tokens, one field `<ORG>_FLY_API_TOKEN` per org; the read-only org tokens sit in
+project items), `transip` (DNS) and `mailgun` (mail; an MCP server using it works only while it is
+unparked). Their misuse can't be undone, and the service account reads the whole vault, so a
+separate item in `agents` would be no boundary. `fleet-check` fails while one is in `agents`.
+
 GitHub over https uses the same vault: item `github` holds one fine-grained PAT per repo owner
 (`GH_TOKEN_FOURSTACK`, `GH_TOKEN_PERSONAL`; a fine-grained PAT covers a single owner), and
 `~/.local/bin/git-credential-op-agent` hands git the one matching the owner in the URL. `~/.local/bin/gh-agent`
@@ -909,6 +915,7 @@ and prints no secret.
 | Expectation | `desktop` | `server` | `client` |
 |---|---|---|---|
 | service-account token | yes | yes | no |
+| infrastructure items `fly`, `transip`, `mailgun` in `agents` (an unreachable vault fails) | none | none | not checked |
 | any other token file in `~/.config/op` | none | none | none |
 | private key files in `~/.ssh`, plain `gh` login, Fly login on disk | none | none | none |
 | git over https uses the vault PATs; Claude `Read` deny rules | yes | yes | not checked |

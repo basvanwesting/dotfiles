@@ -174,6 +174,22 @@ else
     "$(jq -r --arg h "$HOME" '[.projects[$h, $h + "/Work"].hasTrustDialogAccepted] | if any then "yes" else "no" end' "$HOME/.claude.json")"
 fi
 
+# --- what the vault holds (the same answer on every agents machine)
+# Infrastructure items (README "Secrets (1Password)"): DNS, mail and Fly write tokens hold authority whose
+# misuse can't be undone, so they stay parked in agents-disabled and sit in `agents` only while
+# that work runs. Exact titles, case ignored, so a `fly-staging` or a project item does not count. The
+# list comes from 1Password, so an unreachable vault fails rather than passes.
+if [ "$agents" = yes ]; then
+  if items=$(op-agent item list --vault agents --format json 2>/dev/null); then
+    unparked=$(printf '%s\n' "$items" | grep -o '"title": *"[^"]*"' | sed 's/.*: *"\(.*\)"/\1/' \
+      | grep -ixF -e fly -e transip -e mailgun | tr '\n' ' ')
+    if [ -z "$unparked" ]; then ok "infrastructure items in agents (fly, transip, mailgun): none"
+    else bad "infrastructure items in agents: $unparked(park in agents-disabled when that work is done)"; fi
+  else
+    bad "infrastructure items in agents: vault not listed (op-agent or network), so unchecked"
+  fi
+fi
+
 # --- what comes in from outside
 # A fresh interactive shell, as an agent or I would get it: the caller's own env says
 # nothing when this runs over ssh.
