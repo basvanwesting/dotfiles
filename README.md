@@ -162,9 +162,28 @@ dotpull
 systemctl --user is-active herdr-server          # post-update check on ser8
 ```
 
-If apply says a target "has changed since chezmoi last wrote it" and the content is what you
-expect, `chezmoi apply --force`. To check what another
-role or OS would render without that machine: `chezmoi --config <toml with that role> execute-template < <file>.tmpl`
+The source is not the only writer of the targets. Some are written by their program too:
+`~/.claude/settings.json` and `~/.codex/config.toml` by their harness (a trust entry, a
+permission allowed for good), `~/.bashrc` and `~/.config/git/config` likewise. Those are `modify_`
+scripts: the other writer's part passes through and never shows as a change. Every target that
+is not a `modify_` script (the instructions, skills, `keybindings.json`) has one writer, so a
+change there came from outside: a hand edit on the target, or an agent with write access to the
+directory. `chezmoi status` marks such a target in its first column (the
+second is only what apply would do, a pending source edit included), and apply stops on it with
+"has changed since chezmoi last wrote it", inside `dotpull` as well. Check before an edit here
+and before `dotpull`, read `chezmoi diff <target>` (it shows what apply would do, so lines the
+outside change added are its `-` lines) and sort the change, as me or as the agent that met it:
+
+- config that holds on every machine of the role: into the source, as a reviewed commit like any
+  other, pushed with `dotpush`;
+- local to this machine, or not wanted: `chezmoi apply --force <target>` overwrites it;
+- something a harness keeps rewriting: that file needs a `modify_` script or should not be
+  managed, which is a change to propose, not to make in passing.
+
+What a harness writes beside the managed files (sessions, history, databases, logs, caches,
+credentials) is state and stays outside this repo.
+
+To check what another role or OS would render without that machine: `chezmoi --config <toml with that role> execute-template < <file>.tmpl`
 on a machine with that OS (the Mac cannot render the Linux side of `.chezmoi.os`).
 
 ## Install (macOS)
