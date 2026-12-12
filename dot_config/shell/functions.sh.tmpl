@@ -90,3 +90,25 @@ if [ -f "$HOME/.config/op/plugins.sh" ]; then
   fly() { flyctl "$@"; }
 fi
 {{- end }}
+{{- if eq (get .chezmoi.osRelease "id") "omarchy" }}
+
+# AI subscription limits and when they reset, for every signed-in agent. Omarchy only:
+# its collectors probe the suppliers and write one record per agent. Percent is used.
+limits() {
+  omarchy agent usage update --limits-only >/dev/null 2>&1
+  # A collector passes on what its supplier gave: no reset, or one jq cannot parse.
+  jq -r 'def left: (. - now | floor) as $s
+      | if $s <= 0 then "now"
+        elif $s >= 86400 then "in \($s / 86400 | floor)d\($s % 86400 / 3600 | floor)h"
+        elif $s >= 3600 then "in \($s / 3600 | floor)h\($s % 3600 / 60 | floor)m"
+        else "in \($s / 60 | floor)m" end;
+    select(.limits | length > 0) | .name as $n | .limitsStale as $s | .limits[] | .resetsAt as $r
+    | (try ($r | sub("(\\.[0-9]+)?(\\+00:00|Z)$"; "Z") | fromdate) catch null) as $t
+    | [$n, .label, "\(.percent * 100 | round)%",
+       (if $t then "resets \($t | left)" else "-" end),
+       (if $t then ($t | strflocaltime("%a %d %b %H:%M")) elif $r == "" then "-" else $r end),
+       (if $s then "stale" else "" end)]
+    | @tsv' "${XDG_STATE_HOME:-$HOME/.local/state}"/omarchy/agents/usage/*.json |
+    column -t -s "$(printf '\t')"
+}
+{{- end }}
