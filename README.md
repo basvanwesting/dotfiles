@@ -875,11 +875,12 @@ tailscale set --exit-node=ser8           # off again: tailscale set --exit-node=
 - Switched by hand, not by SSID: Tailscale has no trusted-network switch for exit nodes, so that
   would be a watcher per OS for one feature. A captive portal is answered first, exit node on after.
 - Forwarding gets its own drop-in although Docker already turns IPv4 forwarding on: that is
-  Docker's side effect, not a declaration. IPv6 too, though ser8 has no IPv6 uplink (2026-12): a
-  forwarding kernel with no route answers the laptop's IPv6 with an error, so it should fall back
-  to IPv4 at once, where a non-forwarding one drops the packets unanswered (Linux behaviour, not
-  yet tested through the tunnel: `curl -6` on the laptop). No cost for router advertisements:
-  NetworkManager handles them on the uplink, not the kernel.
+  Docker's side effect, not a declaration. IPv6 too, though ser8 has no IPv6
+  uplink (2026-12): Tailscale's docs ask for both. It does not make the laptop's
+  IPv6 fail fast, as first assumed: with the exit node on, `curl -6 -m 5 ifconfig.me` there gave a
+  connect error after 4 s (2026-12-20), so IPv6-only destinations are out and anything that waits
+  for IPv6 before trying IPv4 is slow. No cost for router advertisements: NetworkManager handles
+  them on the uplink, not the kernel.
 - ufw is on with forward policy DROP. No rule added, and none needed: the check below passed
   with ufw on.
 - Approved per node in the console, not by `autoApprovers`: one node, and a policy line would let
