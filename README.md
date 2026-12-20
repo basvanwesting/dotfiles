@@ -880,15 +880,15 @@ tailscale set --exit-node=ser8           # off again: tailscale set --exit-node=
   to IPv4 at once, where a non-forwarding one drops the packets unanswered (Linux behaviour, not
   yet tested through the tunnel: `curl -6` on the laptop). No cost for router advertisements:
   NetworkManager handles them on the uplink, not the kernel.
-- ufw is on with forward policy DROP. No rule added: Tailscale puts its own forward chain ahead
-  of ufw's. The check below is the proof.
+- ufw is on with forward policy DROP. No rule added, and none needed: the check below passed
+  with ufw on.
 - Approved per node in the console, not by `autoApprovers`: one node, and a policy line would let
   any future `tag:server` machine become an exit node unseen.
-- Who may use it: the members' grant, on the reading that `dst: ["*"]` includes
-  `autogroup:internet` (the docs name only the latter). The family's share stays on 443 and should
-  not be able to route through ser8 (not yet tested with a share).
-- Check: laptop on a phone hotspot with the exit node on, an IP-check site shows the home address.
-  If ser8 is not offered on the laptop, add `autogroup:internet` as a `dst` for members.
+- Who may use it: the members' grant. Its `dst: ["*"]` covers exit-node use, though the docs name
+  only `autogroup:internet` for that. The family's share stays on 443 and should not be able to
+  route through ser8 (not yet tested with a share).
+- Check: laptop on a phone hotspot with the exit node on, an IP check (`curl -4 ifconfig.me`)
+  shows the home address. Passed 2026-12-20.
 
 ## Syncthing (decided 2026-11-17)
 
