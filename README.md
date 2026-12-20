@@ -404,15 +404,15 @@ reports it by name and place: rotating is cheap, an unreported leak is not.
 
 | Vault | Holds | Read by |
 |-------|-------|---------|
-| `ser8-host` | backup copy of ser8's `agents` token | nobody (no service account) |
 | `agents` | service tokens for the work that is active now, all machines | agent runtime (`op-agent`) |
 | `agents-disabled` | `agents` items parked while not in use; moved back for as long as the work takes | nobody (no service account), so a stolen or misled machine can't read them |
 
 - every machine: its own `agents` service account (revocable per machine), token in
   `~/.config/op/agent.token`. A new secret is a new item or field in `agents`, made in the app; a
-  service account's vault list is fixed at creation. A backup copy of a token never goes into
-  `agents` (every other machine's token could read it, which defeats revoking one machine): ser8's
-  sits in `ser8-host`.
+  service account's vault list is fixed at creation. No backup copy of a token is kept: a lost or
+  expired one is replaced by a new service account, which is one command, and a copy in `agents`
+  could be read by every other machine's token, which defeats revoking one machine. (ser8's sat
+  in a vault of its own, `ser8-host`, dropped 2026-12-20.)
   By hand, once per machine, or `op-agent` refuses to run (bare `op` here is the app, so one
   whole-account prompt):
 
@@ -421,12 +421,25 @@ reports it by name and place: rotating is cheap, an unreported leak is not.
   op-agent vault list                     # check: only `agents`
   ```
 
+  The server has no app to answer that prompt, so its account is created on a desktop and the
+  token piped into place. Through a temp file: a cancelled prompt would otherwise leave a working
+  token truncated to nothing. Afterwards delete the account it replaces in the directory (below).
+
+  ```sh
+  op --account agilerbv.1password.com service-account create "ser8-agent service account" --vault agents:read_items --raw \
+    | ssh ser8 'umask 077; t=~/.config/op/agent.token.new; cat > "$t" && [ -s "$t" ] && mv "$t" ~/.config/op/agent.token || rm -f "$t"'
+  ```
+
+  No `--expires-in`: ser8's token had an expiry and lapsed on 2026-12-18, which took every
+  `op-agent` call on the machine down with a 403 (git over https and `fleet-check` included)
+  until it was replaced.
+
   The desktop app doesn't show service accounts. To find or revoke one, go to agilerbv.1password.com >
   Developer > Directory.
 - desktop: SSH keys also live in 1Password: `IdentityAgent` in `~/.ssh/config`, only `.pub` selector
   files on disk. Bare `op` is still the app, for the user's own whole-account use.
 - server: no GUI and no SSH key. An agent there runs as the user, so a key file (or a token that can
-  fetch one) is readable by every agent whatever its mode; a key rendered to disk from `ser8-host`
+  fetch one) is readable by every agent whatever its mode; a key rendered to disk from 1Password
   was removed 2026-11-16 for that reason.
 
 Tokens live as 0600 files in `~/.config/op` (next to op's own `config`) and are injected per process,
@@ -579,7 +592,7 @@ sudo omarchy-system-login "$USER" --autologin       # writes greetd's config; it
 sudo reboot                                         # Hyprland now runs on seat0: pgrep -u "$USER" Hyprland
 omarchy pkg add smartmontools                       # drive health: smartctl -a /dev/nvme0
 omarchy pkg add github-cli claude-code openai-codex antigravity-cli muse-code   # agents; mise lists them only off Omarchy
-install -d -m 700 ~/.config/op      # then place agent.token, 0600, from 1Password
+install -d -m 700 ~/.config/op      # then agent.token, 0600: created on a desktop and piped in, see Secrets (1Password)
 chezmoi init https://github.com/basvanwesting/dotfiles.git      # fetch stays https: the server has no SSH key
 # write ~/.config/chezmoi/chezmoi.toml: role = "server"
 chezmoi apply
