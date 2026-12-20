@@ -215,9 +215,27 @@ if command -v tailscale >/dev/null 2>&1 && prefs=$(tailscale debug prefs 2>/dev/
     skip "tailscale ssh server: not available on $os"
   fi
   # --peers=false: the plain status also lists every peer, tags included.
-  tagged=$(yn sh -c 'tailscale status --self --peers=false --json | grep -q "\"tag:server\""')
-  if [ "$role" = server ]; then want=yes; else want=no; fi
-  is "tagged tag:server (cannot initiate ssh)" "$want" "$tagged"
+  self=$(tailscale status --self --peers=false --json 2>/dev/null)
+  if [ -n "$self" ]; then
+    selfhas() { if printf '%s' "$self" | grep -q "$1"; then echo yes; else echo no; fi; }
+    if [ "$role" = server ]; then want=yes; else want=no; fi
+    is "tagged tag:server (cannot initiate ssh)" "$want" "$(selfhas '"tag:server"')"
+    # ExitNodeOption, not the AdvertiseRoutes pref: it turns true only once the admin
+    # console has approved what the node advertises, which is when a client can pick it.
+    is "offered as exit node (advertised and approved)" "$want" "$(selfhas '"ExitNodeOption": true')"
+  else
+    # An empty answer would read as "no" twice, which is what desktop and client expect.
+    bad "tailscale status: no answer, so tag and exit node are unchecked"
+  fi
+  if [ "$role" = server ] && [ "$os" = linux ]; then
+    # Declared, not just on: Docker also turns v4 forwarding on, and would leave with it.
+    # A line that sets it, not proof that it wins over a later file: the live value is
+    # the other half.
+    for key in net.ipv4.ip_forward net.ipv6.conf.all.forwarding; do
+      is "exit node: $key" yes "$(yn test "$(sysctl -n "$key" 2>/dev/null)" = 1)"
+      is "exit node: $key declared in /etc/sysctl.d" yes "$(yn grep -qsx "[[:space:]]*$key[[:space:]]*=[[:space:]]*1[[:space:]]*" /etc/sysctl.d/*.conf)"
+    done
+  fi
 elif [ "$os" = linux ]; then
   bad "tailscale: cli not found or daemon not answering, so reach is unchecked"
 else

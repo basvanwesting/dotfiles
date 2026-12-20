@@ -857,6 +857,39 @@ Its `grants` (2026-11-22, replacing the default allow-all):
   name, not `ssh ser8`: a sharee likely lacks the short MagicDNS name, so that would fail on name
   resolution and prove nothing about the grant.
 
+### Exit node: ser8, for untrusted Wi-Fi (decided 2026-12-20)
+
+On a network I don't trust (hotel, train, café) the laptop sends all its traffic through ser8, so the
+local network sees only the tunnel. At home and at the office it stays off: the detour through
+ser8's home uplink buys nothing there.
+
+```sh
+# on ser8, once
+printf 'net.ipv4.ip_forward = 1\nnet.ipv6.conf.all.forwarding = 1\n' | sudo tee /etc/sysctl.d/99-tailscale.conf
+sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+tailscale set --advertise-exit-node      # then approve it in the admin console: Machines, the menu of ser8
+# on the laptop, per network
+tailscale set --exit-node=ser8           # off again: tailscale set --exit-node=      (macOS: menu bar, Exit Node)
+```
+
+- Switched by hand, not by SSID: Tailscale has no trusted-network switch for exit nodes, so that
+  would be a watcher per OS for one feature. A captive portal is answered first, exit node on after.
+- Forwarding gets its own drop-in although Docker already turns IPv4 forwarding on: that is
+  Docker's side effect, not a declaration. IPv6 too, though ser8 has no IPv6 uplink (2026-12): a
+  forwarding kernel with no route answers the laptop's IPv6 with an error, so it should fall back
+  to IPv4 at once, where a non-forwarding one drops the packets unanswered (Linux behaviour, not
+  yet tested through the tunnel: `curl -6` on the laptop). No cost for router advertisements:
+  NetworkManager handles them on the uplink, not the kernel.
+- ufw is on with forward policy DROP. No rule added: Tailscale puts its own forward chain ahead
+  of ufw's. The check below is the proof.
+- Approved per node in the console, not by `autoApprovers`: one node, and a policy line would let
+  any future `tag:server` machine become an exit node unseen.
+- Who may use it: the members' grant, on the reading that `dst: ["*"]` includes
+  `autogroup:internet` (the docs name only the latter). The family's share stays on 443 and should
+  not be able to route through ser8 (not yet tested with a share).
+- Check: laptop on a phone hotspot with the exit node on, an IP-check site shows the home address.
+  If ser8 is not offered on the laptop, add `autogroup:internet` as a `dst` for members.
+
 ## Syncthing (decided 2026-11-17)
 
 `~/Sync` (documents, 22 GB) is one Syncthing folder, id `sync`, between the Mac, ser9 and ser8 (the
@@ -932,6 +965,8 @@ and prints no secret.
 | Claude trust on `~` or `~/Work` (a trusted parent counts) | no | no | no |
 | Tailscale SSH server / shields up (Linux) | on / down | on / down | off / up |
 | tagged `tag:server` | no | yes | no |
+| offered as Tailscale exit node (advertised and approved in the admin console) | no | yes | no |
+| IPv4 and IPv6 forwarding on, and declared in `/etc/sysctl.d` (Linux) | not checked | yes | not checked |
 | TCP listeners reachable from the LAN (Linux); one on the machine's tailnet address counts unless ufw is on, denies incoming by default and has no user rule that can open its port (any accepting rule not on `tailscale0` and not naming one other port) | none | shown, not judged | none |
 | disk encryption | yes | no, by decision | yes |
 | a running Hyprland session of the user, for gliff (asked with `hyprctl`) | not checked | yes | not checked |
