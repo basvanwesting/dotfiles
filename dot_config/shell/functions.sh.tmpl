@@ -40,6 +40,22 @@ unmig() {
   bundle exec rake db:rollback RAILS_ENV="${1:-development}"
 }
 
+# Which machine is this terminal on: hostname, tailnet name and address, the exit node in
+# use (if any) and the public IPv4 as the outside sees it, which is the exit node's when
+# one routes this machine's traffic. The lookup asks an outside service; 2s cap.
+me() {
+  printf 'host  %s\n' "$(uname -n)"
+  if command -v tailscale >/dev/null 2>&1; then
+    # Rows start with an address; status also prints prose ("Tailscale is stopped.", health
+    # warnings) on stdout. A peer in use says "exit node"; an available one "offers exit node".
+    tailscale status --peers=false 2>/dev/null |
+      awk '$1 ~ /^[0-9a-f.:]+$/ { print "ts    " $2 "  " $1 }'
+    tailscale status --self=false 2>/dev/null |
+      awk '$1 ~ /^[0-9a-f.:]+$/ && /exit node/ && !/offers exit node/ { print "exit  " $2 }'
+  fi
+  printf 'ext   %s\n' "$(curl -4 -s --max-time 2 https://icanhazip.com || echo '?')"
+}
+
 # Pull and apply the dotfiles only after reading what came in. This repo is public and
 # every machine applies it, so a pushed commit is code on all of them (README "Workflow").
 # Shows each incoming commit in full (author, committer, diff), then asks.
