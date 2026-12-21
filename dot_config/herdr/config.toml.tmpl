@@ -65,23 +65,17 @@ last_pane = "prefix+;"
 move_tab_previous = "prefix+<"
 move_tab_next = "prefix+>"
 
-# A pane from another project's tab beside the one in view, and home again
-# (~/.local/bin/herdr-beside has the why and how). Both chords are free in stock. Popups: the
-# picker needs a terminal, and a failure stays readable. Untested while viewing a remote
-# machine: the chord is the client's, the command the server's.
+# A live second view of a pane from another project's tab, beside the one in view
+# (~/.local/bin/herdr-beside has the why and how); close the view pane to end it. The chord is
+# free in stock. Popup: the picker needs a terminal, and a failure stays readable. Untested
+# while viewing a remote machine: the chord is the client's, the command the server's.
 [[keys.command]]
 key = "prefix+f"
 type = "popup"
-command = "$HOME/.local/bin/herdr-beside fetch"
-description = "fetch another tab's pane beside this one"
+command = "$HOME/.local/bin/herdr-beside"
+description = "view another tab's pane beside this one"
 width = "80%"
 height = "60%"
-
-[[keys.command]]
-key = "prefix+shift+f"
-type = "popup"
-command = "$HOME/.local/bin/herdr-beside back"
-description = "send visiting panes home"
 
 [ui]
 accent = "blue"
