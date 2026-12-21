@@ -1,12 +1,12 @@
 #!/bin/sh
 # Codex also owns this file. Keep its formatting when a local edit produces
-# exactly the desired TOML, including when both settings are already present.
+# exactly the desired TOML, including when all settings are already present.
 set -eu
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 cat > "$dir/current"
 parse='{{ fromToml .chezmoi.stdin | toToml }}'
-merge='{{ mergeOverwrite (fromToml .chezmoi.stdin) (dict "project_doc_max_bytes" 131072 "tui" (dict "keymap" (dict "chat" (dict "interrupt_turn" (list))))) | toToml }}'
+merge='{{ mergeOverwrite (fromToml .chezmoi.stdin) (dict "project_doc_max_bytes" 131072 "tui" (dict "keymap" (dict "chat" (dict "interrupt_turn" (list)) "composer" (dict "queue" (list))))) | toToml }}'
 chezmoi execute-template --with-stdin "$merge" < "$dir/current" > "$dir/wanted"
 matches() {
   chezmoi execute-template --with-stdin "$parse" < "$1" > "$dir/parsed" 2>/dev/null &&
@@ -25,20 +25,29 @@ awk '
   }
   /^[[:space:]]*\[/ {
     chat = $0 ~ /^[[:space:]]*\[tui\.keymap\.chat\]/
+    composer = $0 ~ /^[[:space:]]*\[tui\.keymap\.composer\]/
     if (chat) seen_chat = 1
+    if (composer) seen_composer = 1
   }
   chat && /^[[:space:]]*interrupt_turn[[:space:]]*=/ {
     sub(/=[[:space:]]*(\[[^]]*\]|"[^"]*"|\047[^\047]*\047)/, "= []")
     binding = 1
   }
-  { lines[NR] = $0; if (chat && !header) header = NR }
+  composer && /^[[:space:]]*queue[[:space:]]*=/ {
+    sub(/=[[:space:]]*(\[[^]]*\]|"[^"]*"|\047[^\047]*\047)/, "= []")
+    queue_binding = 1
+  }
+  # After every rewrite: END prints the stored lines.
+  { lines[NR] = $0; if (chat && !header) header = NR; if (composer && !composer_header) composer_header = NR }
   END {
     if (!limit) print "project_doc_max_bytes = 131072"
     for (i = 1; i <= NR; i++) {
       print lines[i]
       if (i == header && !binding) print "interrupt_turn = []"
+      if (i == composer_header && !queue_binding) print "queue = []"
     }
     if (!seen_chat) print "\n[tui.keymap.chat]\ninterrupt_turn = []"
+    if (!seen_composer) print "\n[tui.keymap.composer]\nqueue = []"
   }
 ' "$dir/current" > "$dir/edited"
 

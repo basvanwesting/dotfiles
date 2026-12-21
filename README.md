@@ -368,6 +368,8 @@ Vim user — reflexively hits Esc as a "reset to normal mode" gesture with no in
 
 Codex uses the same interrupt preference. Chezmoi clears the terminal UI’s
 `tui.keymap.chat.interrupt_turn` binding so Esc leaves a running turn alone.
+It clears `tui.keymap.composer.queue` as well: in the Codex terminal Tab queues the typed
+prompt, where Tab is expected to complete (asked for on 2026-12-11).
 
 Rejected: a render per harness (three texts to keep true; what is specific to one harness
 stands under a heading that names it); linking through `omarchy agent instructions` (it
