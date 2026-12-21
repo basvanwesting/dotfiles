@@ -1,0 +1,76 @@
+#!/bin/sh
+# herdr-view: a second, live view of a pane from another tab or project. Bound to herdr popup
+# chords ([[keys.command]] in herdr's config.toml), which supply HERDR_ACTIVE_TAB_ID,
+# HERDR_ACTIVE_PANE_ID and HERDR_BIN_PATH. Needs fzf and jq.
+#
+#   herdr-view split [pane_id]     pick a pane (fzf), view it in a new split right of the active pane
+#   herdr-view replace [pane_id]   pick a pane, view it in place of the active pane's idle shell
+#
+# The view is `herdr terminal attach --takeover`, exec'd in a fresh split: the source tab's
+# layout is left as it is, and the view pane closes with the view (close it with stock
+# close_pane). Takeover sizes the terminal to the view, so the source tab runs at the view's
+# width until then; without it the terminal keeps its own width in a narrower view. A
+# terminal has one controller: a second view of the same pane replaces (and closes) the
+# first. Views are labelled "view: ..." and kept off the picker, a view of a view adds
+# nothing. The attach has its own detach chord, `ctrl+b q`, which inside herdr needs the
+# prefix twice; closing the pane is simpler.
+# replace is for placing the view yourself (split down, a tab of its own): it makes the same
+# split and then closes the active pane, so the view takes its slot and that shell is given
+# up with its scrollback and its background or suspended jobs. It refuses a pane whose shell has
+# something in the foreground; background jobs are not visible to the check.
+# Typing the attach into the existing shell was tried and dropped: a half-typed line at the
+# prompt would run with it, and text typed into a pane that is a view reaches its source.
+# One server only: the picker lists the panes of the herdr server this runs on.
+set -eu
+# A popup closes with its command, taking any error with it.
+trap 'st=$?; [ "$st" -eq 0 ] || { printf "herdr-view: failed (%s), enter to close " "$st"; read -r _; }' EXIT
+# Tested by hand: sh's own unbound-variable exit skips the pause in the trap above.
+[ -n "${HERDR_BIN_PATH:-}" ] && [ -n "${HERDR_ACTIVE_TAB_ID:-}" ] && [ -n "${HERDR_ACTIVE_PANE_ID:-}" ] ||
+  { echo "herdr-view: HERDR_BIN_PATH or HERDR_ACTIVE_* unset, run it from a herdr key command"; exit 1; }
+herdr=$HERDR_BIN_PATH
+tab=$(printf '\t')
+case ${1:-} in
+  split | replace) mode=$1; shift ;;
+  *) echo "usage: herdr-view split|replace [pane_id]"; exit 2 ;;
+esac
+if [ "$mode" = replace ]; then
+  # The shell itself leads the foreground group. A daemon it left in its group is no objection.
+  "$herdr" pane process-info --pane "$HERDR_ACTIVE_PANE_ID" |
+    jq -e '.result.process_info | .shell_pid as $sh | .foreground_process_group_id == $sh
+      and any(.foreground_processes[]; .pid == $sh and (.name | test("^(zsh|bash|sh)$")))' >/dev/null ||
+    { echo "herdr-view: this pane's shell is busy (or it is no shell), nothing replaced"; exit 1; }
+fi
+
+# One row per pane: pane id, terminal id, tab id, workspace label, tab label, agent, title.
+rows=$(jq -rn --argjson p "$("$herdr" pane list)" --argjson t "$("$herdr" tab list)" \
+  --argjson w "$("$herdr" workspace list)" '
+    ($t.result.tabs | map({key: .tab_id, value: .label}) | from_entries) as $tl
+    | ($w.result.workspaces | map({key: .workspace_id, value: .label}) | from_entries) as $wl
+    | $p.result.panes[]
+    | select((.label // "") | startswith("view: ") | not)
+    | [.pane_id, .terminal_id, .tab_id, $wl[.workspace_id], $tl[.tab_id], .agent // "",
+       .terminal_title_stripped // ""]
+    | @tsv')
+
+offer=$(printf '%s\n' "$rows" | awk -F "$tab" -v here="$HERDR_ACTIVE_TAB_ID" '$3 != here')
+if [ $# -eq 0 ]; then
+  [ -n "$offer" ] || { echo "herdr-view: nothing to view"; exit 1; }
+  # fzf: 1 = no match, 130 = cancelled; anything else is a failure worth reading.
+  st=0
+  row=$(printf '%s\n' "$offer" | fzf --delimiter "$tab" --with-nth 4.. --prompt "$mode view> ") || st=$?
+  case $st in 0) ;; 1 | 130) exit 0 ;; *) exit "$st" ;; esac
+else
+  row=$(printf '%s\n' "$offer" | awk -F "$tab" -v id="$1" '$1 == id')
+  [ -n "$row" ] || { echo "herdr-view: pane $1 is not on offer (unknown, a view, or in this tab)"; exit 1; }
+fi
+
+IFS=$tab read -r _ term _ space label _ <<EOF
+$row
+EOF
+view=$("$herdr" pane split "$HERDR_ACTIVE_PANE_ID" --direction right --focus | jq -er '.result.pane.pane_id')
+# A half-made view pane is not left behind. exec: the pane closes when the view ends
+# (detached, replaced, or the source terminal exited).
+{ "$herdr" pane rename "$view" "view: $space/$label" &&
+  "$herdr" pane run "$view" "exec '$herdr' terminal attach $term --takeover"; } >/dev/null ||
+  { "$herdr" pane close "$view" >/dev/null; exit 1; }
+[ "$mode" = split ] || "$herdr" pane close "$HERDR_ACTIVE_PANE_ID" >/dev/null
