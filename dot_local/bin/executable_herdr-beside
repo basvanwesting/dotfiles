@@ -1,0 +1,76 @@
+#!/bin/sh
+# herdr-beside: put a pane from another project's tab next to the one in view, and send it
+# home. Bound to herdr popup chords ([[keys.command]] in herdr's config.toml), which supply
+# HERDR_ACTIVE_TAB_ID, HERDR_ACTIVE_PANE_ID and HERDR_BIN_PATH. Needs fzf and jq.
+#
+#   herdr-beside fetch [pane_id]   pick a pane (fzf) and move it right of the active pane
+#   herdr-beside back              send every visiting pane in the active tab home
+#
+# herdr has no tab move between workspaces, only `pane move`, and a tab closes with its last
+# pane. So fetch first splits a placeholder shell into the source tab: the tab keeps its
+# place and label, and the placeholder's label ("lent <terminal_id>") is the whole record of
+# where the pane belongs. The terminal id survives a move, the pane id does not.
+# - Placeholder closed by hand: the origin is forgotten, the visitor stays where it is.
+# - Visitor closed while away: its placeholder stays behind, close it by hand.
+# - One server only: the picker lists the panes of the herdr server this runs on.
+set -eu
+# A popup closes with its command, taking any error with it.
+trap 'st=$?; [ "$st" -eq 0 ] || { printf "herdr-beside: failed (%s), enter to close " "$st"; read -r _; }' EXIT
+# Tested by hand: sh's own unbound-variable exit skips the pause in the trap above.
+[ -n "${HERDR_BIN_PATH:-}" ] && [ -n "${HERDR_ACTIVE_TAB_ID:-}" ] && [ -n "${HERDR_ACTIVE_PANE_ID:-}" ] ||
+  { echo "herdr-beside: HERDR_BIN_PATH or HERDR_ACTIVE_* unset, run it from a herdr key command"; exit 1; }
+herdr=$HERDR_BIN_PATH
+here_tab=$HERDR_ACTIVE_TAB_ID
+here_pane=$HERDR_ACTIVE_PANE_ID
+tab=$(printf '\t')
+
+fetch() {
+  panes=$("$herdr" pane list)
+  if [ $# -eq 0 ]; then
+    tabs=$("$herdr" tab list)
+    spaces=$("$herdr" workspace list)
+    # Not on offer: this tab's own panes, placeholders, and panes already visiting somewhere.
+    rows=$(jq -rn --argjson p "$panes" --argjson t "$tabs" --argjson w "$spaces" --arg here "$here_tab" '
+      ($t.result.tabs | map({key: .tab_id, value: .label}) | from_entries) as $tl
+      | ($w.result.workspaces | map({key: .workspace_id, value: .label}) | from_entries) as $wl
+      | [$p.result.panes[].label // empty] as $labels
+      | $p.result.panes[]
+      | select(.tab_id != $here and ((.label // "") | startswith("lent ") | not))
+      | select(("lent " + .terminal_id) as $l | $labels | index($l) | not)
+      | [.pane_id, $wl[.workspace_id], $tl[.tab_id], .agent // "", .terminal_title_stripped // ""]
+      | @tsv')
+    [ -n "$rows" ] || { echo "herdr-beside: nothing to fetch"; exit 1; }
+    # fzf: 1 = no match, 130 = cancelled; anything else is a failure worth reading.
+    st=0
+    row=$(printf '%s\n' "$rows" | fzf --delimiter "$tab" --with-nth 2.. --prompt 'beside> ') || st=$?
+    case $st in 0) ;; 1 | 130) exit 0 ;; *) exit "$st" ;; esac
+    pane=${row%%"$tab"*}
+  else
+    pane=$1
+  fi
+  term=$(printf '%s' "$panes" | jq -er --arg id "$pane" \
+    '.result.panes[] | select(.pane_id == $id) | .terminal_id')
+  holder=$("$herdr" pane split "$pane" --direction right --no-focus | jq -er '.result.pane.pane_id')
+  "$herdr" pane rename "$holder" "lent $term" >/dev/null
+  "$herdr" pane move "$pane" --tab "$here_tab" --target-pane "$here_pane" --split right --focus \
+    >/dev/null || { "$herdr" pane close "$holder" >/dev/null; exit 1; }
+}
+
+back() {
+  homes=$("$herdr" pane list | jq -r --arg here "$here_tab" '
+    .result.panes as $all
+    | $all[] | select(.tab_id == $here) | . as $guest
+    | $all[] | select(.label == "lent " + $guest.terminal_id)
+    | [$guest.pane_id, .pane_id, .tab_id] | @tsv')
+  [ -n "$homes" ] || { echo "herdr-beside: no visiting pane in this tab"; exit 1; }
+  printf '%s\n' "$homes" | while IFS=$tab read -r guest holder home; do
+    "$herdr" pane move "$guest" --tab "$home" --target-pane "$holder" --split right --no-focus >/dev/null
+    "$herdr" pane close "$holder" >/dev/null
+  done
+}
+
+case ${1:-} in
+  fetch) shift; fetch "$@" ;;
+  back) back ;;
+  *) echo "usage: herdr-beside fetch [pane_id] | back"; exit 2 ;;
+esac

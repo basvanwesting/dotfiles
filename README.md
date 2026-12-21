@@ -996,5 +996,5 @@ proven by breaking it once.
 ## Keybinding rules
 
 - Prefix/leader keys are identical on both: herdr `ctrl+b` (stock), nvim leader `space`. `prefix+ctrl+b` (prefix twice) sends a literal `ctrl+b`, built in.
-- Actions (split, close, resize, rename tab, workspaces by number) stay on herdr's stock prefix chords. Navigation also gets a prefix-free Alt chord, identical on both machines: `alt+left/right` tabs, `alt+1..9` switch tab, `ctrl+alt+arrows` focus pane, `alt+up/down` workspaces. Super stays with Hyprland; on macOS ghostty maps left Option to Alt (`macos-option-as-alt = left`).
+- Actions (split, close, resize, rename tab, workspaces by number) stay on herdr's stock prefix chords. Two custom action chords on keys stock leaves free: `prefix+f` fetches a pane from another project's tab beside the tab in view, `prefix+F` sends it home (`~/.local/bin/herdr-beside`). Navigation also gets a prefix-free Alt chord, identical on both machines: `alt+left/right` tabs, `alt+1..9` switch tab, `ctrl+alt+arrows` focus pane, `alt+up/down` workspaces. Super stays with Hyprland; on macOS ghostty maps left Option to Alt (`macos-option-as-alt = left`).
 - Ghostty is only the outer terminal: all of its own tab/split binds are unbound on both OSes so herdr owns those chords.
